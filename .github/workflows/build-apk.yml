@@ -1,11 +1,9 @@
-
-name: Build YTdown APK
+name: Build APK
 
 on:
   workflow_dispatch:
   push:
-    paths:
-      - 'YTdown-Android-Project.zip'
+    branches: [ main, master ]
 
 jobs:
   build:
@@ -13,29 +11,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Unzip project
+        run: unzip -q Chess-Project.zip
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: 17
 
-      - uses: android-actions/setup-android@v3
+      - name: Accept Android licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+
+      - uses: gradle/actions/setup-gradle@v4
         with:
-          accept-android-sdk-licenses: true
+          gradle-version: 8.10.2
 
-      - name: Install Gradle
-        run: |
-          wget -q https://services.gradle.org/distributions/gradle-8.9-bin.zip
-          unzip -q gradle-8.9-bin.zip
-          echo "$PWD/gradle-8.9/bin" >> "$GITHUB_PATH"
-
-      - name: Extract project
-        run: unzip -q YTdown-Android-Project.zip
-
-      - name: Build APK
-        run: cd YTdown && gradle assembleDebug
+      - name: Build debug APK
+        working-directory: ChessApp
+        run: gradle assembleDebug --no-daemon
 
       - uses: actions/upload-artifact@v4
         with:
-          name: YTdown-APK
-          path: YTdown/app/build/outputs/apk/debug/app-debug.apk
-          
+          name: Chess-apk
+          path: ChessApp/app/build/outputs/apk/debug/app-debug.apk
